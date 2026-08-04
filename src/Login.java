@@ -1,84 +1,126 @@
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.util.HashMap;
 
 public class Login extends JFrame {
     private JTextField usernameField;
     private JPasswordField passwordField;
     private JButton loginButton, registerButton;
-    private static HashMap<String, String> userDatabase = new HashMap<>();
+    private static final HashMap<String, String> userDatabase = new HashMap<>();
 
     public Login() {
         setTitle("Login Page");
-        setSize(500, 300);
+        setSize(520, 420);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLayout(new BorderLayout(10, 10));
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
 
-        JPanel panel = new JPanel();
-        panel.setBackground(new Color(50, 50, 100)); // Dark Blue Background
-        panel.setLayout(new GridLayout(3, 2, 10, 10));
+        JPanel outerPanel = new JPanel(new BorderLayout());
+        outerPanel.setBackground(new Color(12, 20, 45));
+        outerPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
-        // Create Labels
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+        formPanel.setBackground(new Color(24, 34, 67));
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(85, 105, 255), 2),
+                BorderFactory.createEmptyBorder(25, 25, 25, 25)
+        ));
+
+        JLabel titleLabel = new JLabel("Welcome Back");
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 24));
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 20, 0));
+
+        JLabel subtitleLabel = new JLabel("Sign in to continue your fitness journey");
+        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        subtitleLabel.setForeground(new Color(220, 230, 255));
+        subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        subtitleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 20, 0));
+
+        JPanel fieldsPanel = new JPanel();
+        fieldsPanel.setLayout(new GridLayout(2, 2, 10, 10));
+        fieldsPanel.setOpaque(false);
+
         JLabel userLabel = new JLabel("Username:");
-        userLabel.setFont(new Font("Arial", Font.BOLD, 16)); // Bold Font
-        userLabel.setForeground(Color.WHITE); // White Color
+        userLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        userLabel.setForeground(Color.WHITE);
 
         JLabel passLabel = new JLabel("Password:");
-        passLabel.setFont(new Font("Arial", Font.BOLD, 16)); // Bold Font
-        passLabel.setForeground(Color.WHITE); // White Color
+        passLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        passLabel.setForeground(Color.WHITE);
 
-        panel.add(userLabel);
         usernameField = new JTextField();
-        usernameField.setFont(new Font("Arial", Font.BOLD, 16));
-        panel.add(usernameField);
+        usernameField.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        usernameField.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 
-        panel.add(passLabel);
         passwordField = new JPasswordField();
-        passwordField.setFont(new Font("Arial", Font.BOLD, 16));
-        panel.add(passwordField);
+        passwordField.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        passwordField.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 
-        loginButton = new JButton("Login");
-        loginButton.setFont(new Font("SansSerif", Font.BOLD, 18));
-        loginButton.setBackground(Color.BLUE);
-        loginButton.setForeground(Color.WHITE);
-        panel.add(loginButton);
+        fieldsPanel.add(userLabel);
+        fieldsPanel.add(usernameField);
+        fieldsPanel.add(passLabel);
+        fieldsPanel.add(passwordField);
 
-        registerButton = new JButton("Register");
-        registerButton.setFont(new Font("SansSerif", Font.BOLD, 18));
-        registerButton.setBackground(Color.GRAY);
-        registerButton.setForeground(Color.WHITE);
-        panel.add(registerButton);
+        JPanel buttonPanel = new JPanel();
+        buttonPanel.setOpaque(false);
+        buttonPanel.setLayout(new GridLayout(1, 2, 10, 0));
 
-        add(panel, BorderLayout.CENTER);
+        loginButton = createStyledButton("Login", new Color(85, 105, 255));
+        registerButton = createStyledButton("Register", new Color(85, 105, 255));
 
-        setLocationRelativeTo(null);
+        buttonPanel.add(loginButton);
+        buttonPanel.add(registerButton);
+
+        formPanel.add(titleLabel);
+        formPanel.add(subtitleLabel);
+        formPanel.add(fieldsPanel);
+        formPanel.add(Box.createVerticalStrut(10));
+        formPanel.add(buttonPanel);
+
+        outerPanel.add(formPanel, BorderLayout.CENTER);
+        add(outerPanel, BorderLayout.CENTER);
+
         setVisible(true);
 
-        // Event Listeners
-        loginButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                String username = usernameField.getText();
-                String password = new String(passwordField.getPassword());
+        loginButton.addActionListener(e -> {
+            String username = usernameField.getText().trim();
+            String password = new String(passwordField.getPassword());
 
-                if (authenticateUser(username, password)) {
-                    JOptionPane.showMessageDialog(null, "Login Successful!");
-                    dispose();
-                    new MainMenu();
-                } else {
-                    JOptionPane.showMessageDialog(null, "Invalid Credentials!", "Error", JOptionPane.ERROR_MESSAGE);
-                }
+            if (authenticateUser(username, password)) {
+                JOptionPane.showMessageDialog(this, "Login Successful!");
+                dispose();
+                new MainMenu();
+            } else {
+                JOptionPane.showMessageDialog(this, "Invalid Credentials!", "Error", JOptionPane.ERROR_MESSAGE);
             }
         });
 
-        registerButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                registerUser();
+        registerButton.addActionListener(e -> registerUser());
+    }
+
+    private JButton createStyledButton(String text, Color color) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("SansSerif", Font.BOLD, 16));
+        button.setBackground(color);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(color.darker());
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(color);
             }
         });
+        return button;
     }
 
     private boolean authenticateUser(String username, String password) {
@@ -86,28 +128,28 @@ public class Login extends JFrame {
     }
 
     private void registerUser() {
-        String username = JOptionPane.showInputDialog("Enter a username:");
+        String username = JOptionPane.showInputDialog(this, "Enter a username:");
         if (username == null || username.trim().isEmpty()) {
-            JOptionPane.showMessageDialog(null, "Username cannot be empty!", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Username cannot be empty!", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        String password = JOptionPane.showInputDialog("Enter a password:");
+        String password = JOptionPane.showInputDialog(this, "Enter a password:");
         if (password == null || password.trim().isEmpty()) {
-            JOptionPane.showMessageDialog(null, "Password cannot be empty!", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Password cannot be empty!", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
         if (userDatabase.containsKey(username)) {
-            JOptionPane.showMessageDialog(null, "Username already exists!", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Username already exists!", "Error", JOptionPane.ERROR_MESSAGE);
         } else {
             userDatabase.put(username, password);
-            JOptionPane.showMessageDialog(null, "Registration Successful!");
+            JOptionPane.showMessageDialog(this, "Registration Successful!");
         }
     }
 
     public static void main(String[] args) {
         userDatabase.put("admin", "1234");
-        new Login();
+        SwingUtilities.invokeLater(Login::new);
     }
 }

@@ -1,14 +1,11 @@
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 public class Calories {
-    private Date date;
     private int calories;
-    private List<Exercise> exercises;
+    private final List<Exercise> exercises;
 
-    public Calories(Date date) {
-        this.date = date;
+    public Calories() {
         this.exercises = new ArrayList<>();
     }
 
@@ -24,5 +21,4 @@ public class Calories {
     public List<Exercise> getExercises() {
         return exercises;
     }
-
 }

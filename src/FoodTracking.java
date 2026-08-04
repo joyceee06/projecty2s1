@@ -1,147 +1,197 @@
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.*;
-import java.util.HashMap;
-import java.util.Date;
-import javax.swing.SpinnerDateModel;
+import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-public class FoodTracking extends JFrame {
-    private JPanel mainPanel, inputPanel, buttonPanel;
-    private JLabel titleLabel, subtitleLabel, descriptionLabel;
-    private JLabel dateLabel, foodLabel, totalCalorieLabel, unitLabel, quantityLabel;
-    private JSpinner dateSpinner;
-    private JTextField foodField, quantityField;
-    private JButton calculateButton, resetButton, saveButton;
+public class foodTracking extends JFrame {
+    private final JPanel mainPanel;
+    private final JPanel inputPanel;
+    private final JPanel buttonPanel;
+    private final JPanel summaryPanel;
+    private final JLabel titleLabel;
+    private final JLabel subtitleLabel;
+    private final JLabel descriptionLabel;
+    private final JLabel dateLabel;
+    private final JLabel foodLabel;
+    private final JLabel quantityLabel;
+    private final JLabel resultLabel;
+    private final JSpinner dateSpinner;
+    private final JComboBox<String> foodComboBox;
+    private final JTextField quantityField;
+    private final JButton calculateButton;
+    private final JButton resetButton;
+    private final JButton saveButton;
+    private final JTextArea summaryArea;
+    private final Map<String, Integer> foodCalories;
+    private final String dataFile = "food_data.txt";
 
-    private HashMap<String, Integer> foodCalories;
-
-    public FoodTracking() {
-        setTitle("Food Tracking System");
-        setSize(1920, 1080);
+    public foodTracking() {
+        setTitle("Food Tracking");
+        setSize(950, 620);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        getContentPane().setLayout(new BorderLayout());
+        getContentPane().setLayout(new BorderLayout(12, 12));
+        getContentPane().setBackground(new Color(12, 20, 45));
 
-        // Initialize food calorie data
+        foodCalories = new HashMap<>();
         initializeFoodCalories();
 
-        // Main Panel Styling
-        mainPanel = new JPanel();
-        mainPanel.setBackground(new Color(30, 30, 60));
-        mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
+        mainPanel = new JPanel(new BorderLayout(12, 12));
+        mainPanel.setBackground(new Color(12, 20, 45));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        // Title Styling
-        titleLabel = new JLabel("Food Tracking System");
+        JPanel headerPanel = new JPanel();
+        headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
+        headerPanel.setBackground(new Color(12, 20, 45));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+
+        titleLabel = new JLabel("Food Tracker", SwingConstants.CENTER);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 60));
-        titleLabel.setForeground(new Color(255, 255, 255));
-        titleLabel.setBorder(BorderFactory.createEmptyBorder(20, 50, 10, 50));
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 24));
+        titleLabel.setForeground(Color.WHITE);
 
-        subtitleLabel = new JLabel("Track Your Daily Food Intake");
+        subtitleLabel = new JLabel("Track your daily food intake and calories", SwingConstants.CENTER);
         subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        subtitleLabel.setFont(new Font("SansSerif", Font.ITALIC, 24));
-        subtitleLabel.setForeground(new Color(180, 180, 250));
-        subtitleLabel.setBorder(BorderFactory.createEmptyBorder(0, 50, 20, 50));
+        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        subtitleLabel.setForeground(new Color(220, 230, 255));
+        subtitleLabel.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
 
-        descriptionLabel = new JLabel("Enter your food details to calculate total calories.");
+        descriptionLabel = new JLabel("Enter your food details to calculate calories and save them for later.", SwingConstants.CENTER);
         descriptionLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        descriptionLabel.setFont(new Font("SansSerif", Font.PLAIN, 18));
-        descriptionLabel.setForeground(new Color(200, 200, 255));
+        descriptionLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        descriptionLabel.setForeground(new Color(220, 230, 255));
+        descriptionLabel.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
 
-        // Unit Information
-        unitLabel = new JLabel("* Note: Calories are calculated per 100g or 100ml as applicable.");
-        unitLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        unitLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        unitLabel.setForeground(new Color(220, 220, 255));
-        unitLabel.setBorder(BorderFactory.createEmptyBorder(5, 50, 10, 50));
+        headerPanel.add(titleLabel);
+        headerPanel.add(subtitleLabel);
+        headerPanel.add(descriptionLabel);
 
-        // Input Panel Styling
-        inputPanel = new JPanel(new GridLayout(4, 2, 20, 20));
-        inputPanel.setBackground(new Color(40, 40, 70));
-        inputPanel.setBorder(BorderFactory.createEmptyBorder(20, 50, 20, 50));
+        JPanel leftPanel = new JPanel(new BorderLayout(10, 10));
+        leftPanel.setBackground(new Color(12, 20, 45));
 
-        // Input Fields and Labels
+        inputPanel = new JPanel(new GridLayout(5, 2, 12, 12));
+        inputPanel.setBackground(new Color(24, 34, 67));
+        inputPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(85, 105, 255), 1),
+                BorderFactory.createEmptyBorder(12, 12, 12, 12)));
+
         dateLabel = createStyledLabel("Date:");
         foodLabel = createStyledLabel("Food:");
-        quantityLabel = createStyledLabel("Quantity (units, 1 unit = 100g/100ml):");
-        totalCalorieLabel = createStyledLabel("Total Calories from Food:");
+        quantityLabel = createStyledLabel("Quantity (units):");
+        resultLabel = createStyledResultLabel("Total Calories: 0 kCal");
 
         dateSpinner = new JSpinner(new SpinnerDateModel());
         dateSpinner.setEditor(new JSpinner.DateEditor(dateSpinner, "dd/MM/yyyy"));
         dateSpinner.setValue(new Date());
 
-        foodField = createStyledTextField();
+        foodComboBox = new JComboBox<>(foodCalories.keySet().toArray(new String[0]));
+        foodComboBox.setFont(new Font("SansSerif", Font.PLAIN, 16));
         quantityField = createStyledTextField();
 
-        // Adding Input Components
         inputPanel.add(dateLabel);
         inputPanel.add(dateSpinner);
         inputPanel.add(foodLabel);
-        inputPanel.add(foodField);
+        inputPanel.add(foodComboBox);
         inputPanel.add(quantityLabel);
         inputPanel.add(quantityField);
-        inputPanel.add(totalCalorieLabel);
-        inputPanel.add(new JLabel()); // Placeholder for alignment
+        inputPanel.add(new JLabel());
+        inputPanel.add(resultLabel);
 
-        // Button Panel Styling
-        buttonPanel = new JPanel(new FlowLayout());
-        buttonPanel.setBackground(new Color(30, 30, 60));
+        buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        buttonPanel.setBackground(new Color(24, 34, 67));
 
-        // Buttons
         calculateButton = createStyledButton("Calculate");
         resetButton = createStyledButton("Reset");
         saveButton = createStyledButton("Save");
 
-        // Button Actions
         calculateButton.addActionListener(e -> calculateCalories());
         resetButton.addActionListener(e -> resetFields());
         saveButton.addActionListener(e -> saveData());
 
-        // Adding Buttons
         buttonPanel.add(calculateButton);
         buttonPanel.add(resetButton);
         buttonPanel.add(saveButton);
 
-        // Adding Components
-        mainPanel.add(titleLabel);
-        mainPanel.add(subtitleLabel);
-        mainPanel.add(descriptionLabel);
-        mainPanel.add(unitLabel);
-        mainPanel.add(inputPanel);
-        mainPanel.add(buttonPanel);
+        leftPanel.add(inputPanel, BorderLayout.CENTER);
+        leftPanel.add(buttonPanel, BorderLayout.SOUTH);
+
+        summaryPanel = new JPanel(new BorderLayout(8, 8));
+        summaryPanel.setBackground(new Color(12, 20, 45));
+
+        JPanel summaryCard = new JPanel(new BorderLayout(8, 8));
+        summaryCard.setBackground(new Color(24, 34, 67));
+        summaryCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(85, 105, 255), 1),
+                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
+
+        JLabel summaryTitle = new JLabel("Recent Food Entries");
+        summaryTitle.setForeground(Color.WHITE);
+        summaryTitle.setFont(new Font("SansSerif", Font.BOLD, 16));
+        summaryCard.add(summaryTitle, BorderLayout.NORTH);
+
+        summaryArea = new JTextArea();
+        summaryArea.setEditable(false);
+        summaryArea.setBackground(new Color(245, 247, 255));
+        summaryArea.setForeground(new Color(35, 45, 70));
+        summaryArea.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        summaryArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        summaryCard.add(new JScrollPane(summaryArea), BorderLayout.CENTER);
+
+        summaryPanel.add(summaryCard, BorderLayout.CENTER);
+
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
+        splitPane.setDividerLocation(470);
+        splitPane.setDividerSize(6);
+        splitPane.setBorder(BorderFactory.createEmptyBorder());
+        splitPane.setLeftComponent(leftPanel);
+        splitPane.setRightComponent(summaryPanel);
+
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
+        mainPanel.add(splitPane, BorderLayout.CENTER);
 
         getContentPane().add(mainPanel);
-
         setResizable(true);
-        pack();
         setLocationRelativeTo(null);
+        loadSavedEntries();
         setVisible(true);
     }
 
     private void initializeFoodCalories() {
-        foodCalories = new HashMap<>();
-        foodCalories.put("Apple", 52); // Calories per 100g
+        foodCalories.put("Apple", 52);
         foodCalories.put("Banana", 89);
         foodCalories.put("Chicken Breast", 165);
         foodCalories.put("Rice", 130);
         foodCalories.put("Egg", 155);
-        foodCalories.put("Milk", 42); // Per 100ml
+        foodCalories.put("Milk", 42);
         foodCalories.put("Bread", 265);
         foodCalories.put("Cheese", 402);
     }
 
     private JLabel createStyledLabel(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("SansSerif", Font.PLAIN, 24));
-        label.setForeground(new Color(200, 200, 255));
+        label.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        label.setForeground(new Color(220, 230, 255));
+        return label;
+    }
+
+    private JLabel createStyledResultLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("SansSerif", Font.BOLD, 16));
+        label.setForeground(Color.WHITE);
         return label;
     }
 
     private JTextField createStyledTextField() {
         JTextField textField = new JTextField();
-        textField.setFont(new Font("SansSerif", Font.PLAIN, 24));
+        textField.setFont(new Font("SansSerif", Font.PLAIN, 18));
         textField.setBackground(new Color(50, 50, 80));
         textField.setForeground(Color.WHITE);
         textField.setCaretColor(Color.WHITE);
@@ -151,11 +201,14 @@ public class FoodTracking extends JFrame {
 
     private JButton createStyledButton(String text) {
         JButton button = new JButton(text);
-        button.setFont(new Font("SansSerif", Font.BOLD, 24));
+        button.setFont(new Font("SansSerif", Font.BOLD, 14));
         button.setBackground(new Color(85, 105, 255));
         button.setForeground(Color.WHITE);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+        button.setBorderPainted(false);
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
 
         button.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
@@ -168,65 +221,116 @@ public class FoodTracking extends JFrame {
         return button;
     }
 
-    // Updated calculation: quantity represents the number of 100g/100ml units.
     private void calculateCalories() {
-        String foodName = foodField.getText().trim();
         String quantityText = quantityField.getText().trim();
+        String selectedFood = (String) foodComboBox.getSelectedItem();
 
-        if (foodCalories.containsKey(foodName)) {
-            try {
-                int quantity = Integer.parseInt(quantityText);
-                int baseCalories = foodCalories.get(foodName);
-                double totalCalories = baseCalories * quantity;
-                // Use HTML formatting to ensure the full text is displayed
-                totalCalorieLabel.setText("<html>Total Calories from Food: " + totalCalories + " kCal</html>");
-            } catch (NumberFormatException e) {
-                JOptionPane.showMessageDialog(this, "Please enter a valid quantity.", "Input Error", JOptionPane.ERROR_MESSAGE);
+        if (selectedFood == null || quantityText.isEmpty()) {
+            showError("Please choose a food and enter a quantity.");
+            return;
+        }
+
+        try {
+            int quantity = Integer.parseInt(quantityText);
+            if (quantity <= 0) {
+                showError("Quantity must be greater than zero.");
+                return;
             }
-        } else {
-            JOptionPane.showMessageDialog(this, "Food not found in database. Please try another food.", "Error", JOptionPane.ERROR_MESSAGE);
+
+            int baseCalories = foodCalories.get(selectedFood);
+            double totalCalories = baseCalories * quantity;
+            resultLabel.setText("Total Calories from Food: " + (int) totalCalories + " kCal");
+        } catch (NumberFormatException e) {
+            showError("Please enter a valid number for quantity.");
         }
     }
 
     private void resetFields() {
         dateSpinner.setValue(new Date());
-        foodField.setText("");
         quantityField.setText("");
-        totalCalorieLabel.setText("Total Calories from Food:");
+        foodComboBox.setSelectedIndex(0);
+        resultLabel.setText("Total Calories from Food: 0 kCal");
     }
 
-    // Save data with the date using Date.toString() format.
     private void saveData() {
-        Date date = (Date) dateSpinner.getValue();
-        String foodName = foodField.getText();
-        String quantity = quantityField.getText();
-        
-        // Remove HTML tags and extract only the calorie value with "kCal"
-        String rawText = totalCalorieLabel.getText().replaceAll("<[^>]*>", "");
-        String prefix = "Total Calories from Food:";
-        String totalCalories = rawText;
-        if (rawText.startsWith(prefix)) {
-            totalCalories = rawText.substring(prefix.length()).trim();
-        }
-        
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter("food_data.txt", true))) {
-            writer.write("Date: " + date.toString() + "\n");
-            writer.write("Food: " + foodName + "\n");
-            writer.write("Quantity: " + quantity + " units\n");
-            writer.write("Total Calories: " + totalCalories + "\n");
-            writer.write("\n"); // Add a new line after each food entry
-        } catch (IOException e) {
-            e.printStackTrace();
+        String quantityText = quantityField.getText().trim();
+        String selectedFood = (String) foodComboBox.getSelectedItem();
+
+        if (selectedFood == null || quantityText.isEmpty()) {
+            showError("Please choose a food and enter a quantity before saving.");
+            return;
         }
 
-        JOptionPane.showMessageDialog(this, "Data Saved:\n" +
-                "Date: " + date.toString() + "\n" +
-                "Food: " + foodName + "\n" +
-                "Quantity: " + quantity + " units\n" +
-                "Total Calories: " + totalCalories, "Data Saved", JOptionPane.INFORMATION_MESSAGE);
+        try {
+            int quantity = Integer.parseInt(quantityText);
+            if (quantity <= 0) {
+                showError("Quantity must be greater than zero.");
+                return;
+            }
+
+            Date date = (Date) dateSpinner.getValue();
+            int baseCalories = foodCalories.get(selectedFood);
+            int totalCalories = baseCalories * quantity;
+            resultLabel.setText("Total Calories from Food: " + totalCalories + " kCal");
+
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(dataFile, true))) {
+                writer.write("Date: " + new SimpleDateFormat("dd/MM/yyyy").format(date) + "\n");
+                writer.write("Food: " + selectedFood + "\n");
+                writer.write("Quantity: " + quantity + " units\n");
+                writer.write("Total Calories: " + totalCalories + " kCal\n");
+                writer.write("\n");
+            }
+
+            loadSavedEntries();
+            JOptionPane.showMessageDialog(this, "Food entry saved successfully.", "Saved", JOptionPane.INFORMATION_MESSAGE);
+        } catch (NumberFormatException e) {
+            showError("Please enter a valid number for quantity.");
+        } catch (IOException e) {
+            showError("Could not save food entry.");
+        }
+    }
+
+    private void loadSavedEntries() {
+        List<String> entries = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new FileReader(dataFile))) {
+            String line;
+            StringBuilder currentEntry = new StringBuilder();
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) {
+                    if (currentEntry.length() > 0) {
+                        entries.add(currentEntry.toString().trim());
+                        currentEntry.setLength(0);
+                    }
+                } else {
+                    currentEntry.append(line).append("\n");
+                }
+            }
+            if (currentEntry.length() > 0) {
+                entries.add(currentEntry.toString().trim());
+            }
+        } catch (IOException e) {
+            summaryArea.setText("No saved food entries yet.");
+            return;
+        }
+
+        if (entries.isEmpty()) {
+            summaryArea.setText("No saved food entries yet.");
+            return;
+        }
+
+        int count = Math.min(entries.size(), 5);
+        StringBuilder display = new StringBuilder();
+        for (int i = entries.size() - count; i < entries.size(); i++) {
+            display.append(entries.get(i)).append("\n\n");
+        }
+        summaryArea.setText(display.toString().trim());
+    }
+
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Input Error", JOptionPane.WARNING_MESSAGE);
     }
 
     public static void main(String[] args) {
-        new FoodTracking();
+        SwingUtilities.invokeLater(foodTracking::new);
     }
 }
